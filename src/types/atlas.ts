@@ -14,6 +14,13 @@ export interface LanguageVersion {
   lts?: boolean
 }
 
+export interface LanguageVolume {
+  id: string
+  label: string
+  shortLabel: string
+  subtitle: string
+}
+
 export interface LanguageMeta {
   id: string
   name: string
@@ -24,6 +31,7 @@ export interface LanguageMeta {
   tagline: string
   versions: LanguageVersion[]
   defaultVersionId: string
+  volumes?: LanguageVolume[]
 }
 
 export interface VersionSnapshot {
@@ -65,6 +73,10 @@ export interface CrossLangResonance {
 export interface ThoughtCapsule {
   id: string
   langId: string
+  /** Optional volume grouping (e.g. 'vol1' | 'vol2' for Core Java) */
+  volumeId?: string
+  /** Concise chapter badge (e.g. '卷 I · 第 04 章') */
+  chapter?: string
   title: string
   subtitle: string
   introducedIn: string

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   ArrowLeft,
+  BookOpen,
   ChevronDown,
   ChevronUp,
   Cpu,
@@ -8,6 +9,7 @@ import {
   Search,
   Sparkles,
   ArrowUpRight,
+  X,
 } from 'lucide-react'
 import { ACTIVE_LANGUAGES, getLanguageById } from '../registry/languages'
 import { getCapsulesByLanguage } from '../content'
@@ -32,15 +34,23 @@ export function AtlasWorkspace({
   onOpenSearch,
 }: AtlasWorkspaceProps) {
   const language = getLanguageById(langId) ?? ACTIVE_LANGUAGES[0]
-  const capsules = useMemo(() => getCapsulesByLanguage(language.id), [language.id])
+  const allLangCapsules = useMemo(() => getCapsulesByLanguage(language.id), [language.id])
   const capsule = useMemo(
-    () => capsules.find((c) => c.id === capsuleId) ?? capsules[0],
-    [capsules, capsuleId],
+    () => allLangCapsules.find((c) => c.id === capsuleId) ?? allLangCapsules[0],
+    [allLangCapsules, capsuleId],
   )
+
+  const volumes = language.volumes
+  const activeVolumeId = capsule.volumeId ?? volumes?.[0]?.id
+  const visibleCapsules = useMemo(() => {
+    if (!volumes || !activeVolumeId) return allLangCapsules
+    return allLangCapsules.filter((c) => c.volumeId === activeVolumeId)
+  }, [allLangCapsules, volumes, activeVolumeId])
 
   const [selectedVersionMap, setSelectedVersionMap] = useState<Record<string, string>>({})
   const [showDesugar, setShowDesugar] = useState(false)
   const [showPhilosophy, setShowPhilosophy] = useState(false)
+  const [indexOpen, setIndexOpen] = useState(false)
 
   const activeVersionId =
     selectedVersionMap[capsule.id] && capsule.snapshots[selectedVersionMap[capsule.id]]
@@ -55,9 +65,18 @@ export function AtlasWorkspace({
     setSelectedVersionMap((prev) => ({ ...prev, [capsule.id]: vId }))
   }
 
+  const handleVolumeSwitch = (volId: string) => {
+    const firstInVol = allLangCapsules.find((c) => c.volumeId === volId)
+    if (firstInVol) {
+      setShowDesugar(false)
+      setShowPhilosophy(false)
+      onSelectCapsule(language.id, firstInVol.id)
+    }
+  }
+
   return (
     <div className="relative min-h-dvh flex flex-col justify-between bg-[#05060a] text-[#eef0f6] animate-atlas-enter">
-      {/* Subtle ambient top glow matching active language spectrum (zero distraction) */}
+      {/* Subtle ambient top glow matching active language spectrum */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-0 h-[340px] opacity-25 blur-3xl transition-all duration-700"
@@ -68,7 +87,7 @@ export function AtlasWorkspace({
 
       {/* Sticky Minimal Top Header */}
       <header className="sticky top-0 z-20 atlas-glass-strong border-x-0 border-t-0 pt-safe">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 py-3">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 sm:gap-3 px-4 sm:px-6 py-3">
           <button
             type="button"
             onClick={onBackHome}
@@ -92,6 +111,7 @@ export function AtlasWorkspace({
                   onClick={() => {
                     setShowDesugar(false)
                     setShowPhilosophy(false)
+                    setIndexOpen(false)
                     onSelectLanguage(lang.id)
                   }}
                   className={`flex min-h-[34px] items-center gap-1.5 rounded-full px-2.5 sm:px-3.5 py-1 font-mono text-xs transition-colors duration-150 cursor-pointer ${
@@ -125,43 +145,89 @@ export function AtlasWorkspace({
           </button>
         </div>
 
-        {/* Continuously Updated Syntax-Sugar / Thought Capsule Strip */}
+        {/* Minimal Volume Switcher (when language has volumes) + Clean Capsule Strip */}
         <div className="border-t border-white/[0.05]">
-          <div className="no-scrollbar mx-auto flex w-full max-w-6xl items-center gap-2 overflow-x-auto whitespace-nowrap px-4 sm:px-6 py-2.5">
-            {capsules.map((item) => {
-              const active = item.id === capsule.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setShowDesugar(false)
-                    setShowPhilosophy(false)
-                    onSelectCapsule(language.id, item.id)
-                  }}
-                  className={`flex min-h-[36px] items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs transition cursor-pointer active:scale-95 ${
-                    active
-                      ? 'border-white/25 bg-white/10 text-white font-medium'
-                      : 'border-white/[0.06] bg-transparent text-slate-400 hover:border-white/15 hover:text-slate-200'
-                  }`}
-                >
-                  <span>{item.title}</span>
-                  <span className="font-mono text-[11px] text-slate-500">
-                    {item.introducedIn}
-                  </span>
-                </button>
-              )
-            })}
+          <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 sm:px-6 py-2.5">
+            {volumes && volumes.length > 0 && (
+              <div className="flex shrink-0 items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] p-0.5">
+                {volumes.map((vol) => {
+                  const active = vol.id === activeVolumeId
+                  return (
+                    <button
+                      key={vol.id}
+                      type="button"
+                      onClick={() => handleVolumeSwitch(vol.id)}
+                      className={`min-h-[30px] whitespace-nowrap rounded-full px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer ${
+                        active
+                          ? 'bg-white/15 text-white font-medium'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {vol.shortLabel}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            {/* Horizontal Touch Strip of Current Volume's Capsules */}
+            <div className="no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto whitespace-nowrap">
+              {visibleCapsules.map((item) => {
+                const active = item.id === capsule.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setShowDesugar(false)
+                      setShowPhilosophy(false)
+                      onSelectCapsule(language.id, item.id)
+                    }}
+                    className={`flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors duration-150 cursor-pointer active:scale-95 ${
+                      active
+                        ? 'border-white/25 bg-white/10 text-white font-medium'
+                        : 'border-white/[0.06] bg-transparent text-slate-400 hover:border-white/15 hover:text-slate-200'
+                    }`}
+                  >
+                    {item.chapter && (
+                      <span className="font-mono text-[11px] opacity-55">
+                        {item.chapter.split('·')[1]?.trim()}
+                      </span>
+                    )}
+                    <span>{item.title}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Translucent Full Chapter Index Trigger */}
+            {allLangCapsules.length > 4 && (
+              <button
+                type="button"
+                onClick={() => setIndexOpen(true)}
+                className="flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 font-mono text-xs text-slate-300 transition hover:border-white/25 hover:text-white cursor-pointer"
+              >
+                <BookOpen className="h-3.5 w-3.5" style={{ color: `rgb(${accentRgb})` }} />
+                <span className="hidden sm:inline">全览</span>
+                <span className="text-[11px] opacity-65">{allLangCapsules.length}</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Main Breathable Content Stage (Desktop / iPad Landscape / Foldable = 2-Col; Phone = Clean Flow) */}
+      {/* Main Breathable Content Stage */}
       <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6 py-7 sm:py-10 pb-safe space-y-6">
         {/* Capsule Headline + One-Line Essence */}
         <section className="max-w-3xl space-y-2.5">
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-400">
             <span style={{ color: `rgb(${accentRgb})` }}>{language.name}</span>
+            {capsule.chapter && (
+              <>
+                <span className="opacity-30">·</span>
+                <span className="text-slate-300">{capsule.chapter}</span>
+              </>
+            )}
             <span className="opacity-30">·</span>
             <span>{capsule.category}</span>
             <span className="opacity-30">·</span>
@@ -173,7 +239,7 @@ export function AtlasWorkspace({
           <p className="text-sm leading-relaxed text-slate-400">{capsule.essence}</p>
         </section>
 
-        {/* Simulated Compiler Environment Version Timeline (Zero IDE, Pure Click-to-Compare) */}
+        {/* Simulated Compiler Environment Version Timeline */}
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.025] px-4 py-3">
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <Cpu className="h-3.5 w-3.5" style={{ color: `rgb(${accentRgb})` }} />
@@ -212,10 +278,9 @@ export function AtlasWorkspace({
 
         {/* Two-Column Gallery Stage */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left Column (7 cols): Code Evolution + Compiler Desugar X-Ray + Minimal Output */}
+          {/* Left Column (7 cols): Code Evolution + Compiler Desugar X-Ray */}
           <section className="lg:col-span-7 space-y-4 min-w-0">
             <div className="atlas-glass rounded-2xl p-4 sm:p-5 space-y-4">
-              {/* Card Header: Status Badge + Desugar Toggle */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs font-medium text-white">
@@ -233,7 +298,7 @@ export function AtlasWorkspace({
                   <button
                     type="button"
                     onClick={() => setShowDesugar(false)}
-                    className={`rounded-full px-3 py-1 transition cursor-pointer ${
+                    className={`rounded-full px-3 py-1 transition-colors duration-150 cursor-pointer ${
                       !showDesugar
                         ? 'bg-white/12 text-white'
                         : 'text-slate-500 hover:text-slate-300'
@@ -244,7 +309,7 @@ export function AtlasWorkspace({
                   <button
                     type="button"
                     onClick={() => setShowDesugar(true)}
-                    className={`flex items-center gap-1 rounded-full px-3 py-1 transition cursor-pointer ${
+                    className={`flex items-center gap-1 rounded-full px-3 py-1 transition-colors duration-150 cursor-pointer ${
                       showDesugar
                         ? 'bg-indigo-500/25 text-indigo-200'
                         : 'text-slate-500 hover:text-slate-300'
@@ -256,12 +321,10 @@ export function AtlasWorkspace({
                 </div>
               </div>
 
-              {/* Snapshot 1-Line Summary */}
               <p className="text-xs leading-relaxed text-slate-400">
                 {showDesugar ? snapshot.desugarNote : snapshot.summary}
               </p>
 
-              {/* Crisp Syntax-Highlighted Read-Only Code */}
               {showDesugar ? (
                 <div className="space-y-2">
                   <div className="font-mono text-[11px] text-indigo-300/90">
@@ -277,7 +340,7 @@ export function AtlasWorkspace({
                 <CodeBlock code={snapshot.code} langId={language.id} />
               )}
 
-              {/* Ultra-Compact Simulated Runtime Readout (Not a giant terminal!) */}
+              {/* Compact Simulated Runtime Readout */}
               <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-500">
                   <span className="shrink-0">模拟运行输出</span>
@@ -298,7 +361,7 @@ export function AtlasWorkspace({
               </div>
             </div>
 
-            {/* Progressive Disclosure: Philosophy & Cross-Language Resonance (Quiet by default) */}
+            {/* Progressive Disclosure: Philosophy & Cross-Language Resonance */}
             <div className="space-y-2.5">
               <button
                 type="button"
@@ -361,7 +424,7 @@ export function AtlasWorkspace({
             </div>
           </section>
 
-          {/* Right Column (5 cols): Multimodal Micro-Capsule Deck (HTML / MP3 / MP4) */}
+          {/* Right Column (5 cols): Multimodal Micro-Capsule Deck */}
           <aside className="lg:col-span-5 min-w-0">
             <MediaCapsuleDeck
               capsuleId={capsule.id}
@@ -377,6 +440,89 @@ export function AtlasWorkspace({
         <span>Code Atlas · 纯模拟思想空间</span>
         <span>无需敲代码 · 轻点即悟</span>
       </footer>
+
+      {/* Translucent Full Volume & Chapter Atlas Modal (Zero permanent chrome clutter) */}
+      {indexOpen && volumes && (
+        <div
+          onClick={() => setIndexOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="atlas-glass-strong flex max-h-[84dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl shadow-2xl animate-atlas-enter"
+          >
+            <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
+              <div>
+                <div className="font-mono text-xs" style={{ color: `rgb(${accentRgb})` }}>
+                  {language.name} · 完整知识星图（共 {allLangCapsules.length} 枚胶囊）
+                </div>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  对照《Java 核心技术》卷 I & 卷 II（Java 21 LTS 第 13 版）完整骨架提炼
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIndexOpen(false)}
+                aria-label="关闭全览"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-white/[0.08] hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 overflow-y-auto p-5">
+              {volumes.map((vol) => {
+                const volCaps = allLangCapsules.filter((c) => c.volumeId === vol.id)
+                return (
+                  <div key={vol.id} className="space-y-2.5">
+                    <div className="border-b border-white/[0.07] pb-2">
+                      <div className="text-sm font-medium text-white">{vol.label}</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">{vol.subtitle}</div>
+                    </div>
+                    <div className="space-y-1.5">
+                      {volCaps.map((item) => {
+                        const isCurrent = item.id === capsule.id
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setShowDesugar(false)
+                              setShowPhilosophy(false)
+                              setIndexOpen(false)
+                              onSelectCapsule(language.id, item.id)
+                            }}
+                            className={`flex w-full items-start justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
+                              isCurrent
+                                ? 'border-white/30 bg-white/10 text-white'
+                                : 'border-white/[0.05] bg-white/[0.02] text-slate-300 hover:border-white/15 hover:bg-white/[0.05]'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 text-xs font-medium">
+                                <span className="font-mono text-[11px] text-slate-500">
+                                  {item.chapter?.split('·')[1]?.trim()}
+                                </span>
+                                <span className="truncate">{item.title}</span>
+                              </div>
+                              <div className="mt-0.5 truncate text-[11px] text-slate-500">
+                                {item.subtitle}
+                              </div>
+                            </div>
+                            <span className="shrink-0 font-mono text-[10px] text-slate-500">
+                              {item.introducedIn}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

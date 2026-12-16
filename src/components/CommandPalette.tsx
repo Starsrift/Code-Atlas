@@ -29,6 +29,7 @@ export function CommandPalette({ open, onClose, onJump }: CommandPaletteProps) {
         c.title.toLowerCase().includes(q) ||
         c.subtitle.toLowerCase().includes(q) ||
         c.category.toLowerCase().includes(q) ||
+        (c.chapter?.toLowerCase().includes(q) ?? false) ||
         c.introducedIn.toLowerCase().includes(q) ||
         lang.includes(q)
       )
@@ -100,7 +101,7 @@ export function CommandPalette({ open, onClose, onJump }: CommandPaletteProps) {
                     </p>
                   </div>
                   <span className="shrink-0 font-mono text-[11px] text-slate-500">
-                    {lang?.name} · {cap.introducedIn}
+                    {cap.chapter ?? lang?.name} · {cap.introducedIn}
                   </span>
                 </button>
               )

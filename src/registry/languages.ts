@@ -15,6 +15,20 @@ export const LANGUAGES: LanguageMeta[] = [
     whisper: 'Java · 1995 —— 用虚拟机、接口契约与演进克制，驯服超大规模人类协作。',
     tagline: '托管秩序 · 契约建模 · 现代演进',
     defaultVersionId: 'java21',
+    volumes: [
+      {
+        id: 'vol1',
+        label: '卷 I · 基础知识',
+        shortLabel: '卷 I 基础',
+        subtitle: 'JVM、语言结构、面向对象、Lambda、异常、泛型、集合与并发',
+      },
+      {
+        id: 'vol2',
+        label: '卷 II · 高级特性',
+        shortLabel: '卷 II 高级',
+        subtitle: '流库、NIO、结构化数据、网络、JDBC、时间、国际化、注解、安全与模块/FFM',
+      },
+    ],
     versions: [
       { id: 'java8', label: 'Java 8', year: '2014', lts: true },
       { id: 'java14', label: 'Java 14', year: '2020' },

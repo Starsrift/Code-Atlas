@@ -11,14 +11,30 @@ interface InteractiveDemoProps {
  */
 export function InteractiveDemo({ demoId, versionId }: InteractiveDemoProps) {
   switch (demoId) {
+    case 'java-jvm-demo':
+      return <JavaJvmDemo />
     case 'java-record-demo':
       return <JavaRecordDemo versionId={versionId} />
     case 'java-switch-demo':
       return <JavaSwitchDemo />
+    case 'java-lambda-demo':
+      return <JavaLambdaDemo />
+    case 'java-generics-demo':
+      return <JavaGenericsDemo />
+    case 'java-collections-demo':
+      return <JavaCollectionsDemo />
     case 'java-vthread-demo':
       return <JavaVThreadDemo />
     case 'java-textblock-demo':
       return <JavaTextBlockDemo />
+    case 'java-streams-demo':
+      return <JavaStreamsDemo />
+    case 'java-time-demo':
+      return <JavaTimeDemo />
+    case 'java-security-demo':
+      return <JavaSecurityDemo />
+    case 'java-ffm-demo':
+      return <JavaFfmDemo />
     case 'py-eventloop-demo':
       return <PyEventLoopDemo />
     case 'cpp-raii-demo':
@@ -30,6 +46,56 @@ export function InteractiveDemo({ demoId, versionId }: InteractiveDemoProps) {
     default:
       return <JavaRecordDemo versionId={versionId} />
   }
+}
+
+/* 0. Java JVM Bytecode -> JIT HotSpot Visualizer */
+function JavaJvmDemo() {
+  const [stage, setStage] = useState(0)
+  const stages = [
+    {
+      label: '① 源码 .java',
+      box: 'void main() { println("Atlas"); }',
+      detail: '面向人类阅读的强类型源码，与具体 CPU 指令集完全解耦。',
+    },
+    {
+      label: '② 字节码 .class',
+      box: '0: ldc "Atlas"  |  2: invokevirtual println',
+      detail: 'javac 编出的平台无关指令集——同一份产物可在 macOS / Linux / Windows / ARM 无缝运行。',
+    },
+    {
+      label: '③ JIT 热点机器码',
+      box: 'mov rdi, [Atlas] ; call native_write (内联优化)',
+      detail: 'JVM 观测到高频热点路径后，在后台即时编译为原生极限机器指令，越跑越快。',
+    },
+  ]
+  const cur = stages[stage]
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {stages.map((s, idx) => (
+          <button
+            key={s.label}
+            type="button"
+            onClick={() => setStage(idx)}
+            className={`rounded-full border px-3 py-1.5 text-xs transition cursor-pointer active:scale-95 ${
+              stage === idx
+                ? 'border-sky-400/60 bg-sky-500/20 text-white'
+                : 'border-white/10 bg-white/[0.03] text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <div className="rounded-xl border border-white/10 bg-black/40 p-4 space-y-3">
+        <div className="rounded-lg border border-sky-400/25 bg-sky-500/[0.08] p-3 font-mono text-xs text-sky-100 break-all">
+          {cur.box}
+        </div>
+        <p className="text-xs leading-relaxed text-slate-300">{cur.detail}</p>
+      </div>
+    </div>
+  )
 }
 
 /* 1. Java Record Compression Visualizer */
@@ -134,7 +200,7 @@ function JavaSwitchDemo() {
           return (
             <div
               key={b}
-              className={`rounded-lg border px-3 py-2 transition-all duration-300 ${
+              className={`rounded-lg border px-3 py-2 transition-all duration-200 ${
                 hit
                   ? 'border-sky-400/50 bg-sky-500/15 text-sky-100 translate-x-1'
                   : 'border-transparent text-slate-500'
@@ -154,7 +220,163 @@ function JavaSwitchDemo() {
   )
 }
 
-/* 3. Java 21 Virtual Threads Mounting Visualizer */
+/* 3. Lambda invokedynamic vs Anonymous Class */
+function JavaLambdaDemo() {
+  const [mode, setMode] = useState<'lambda' | 'anon'>('lambda')
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-slate-400">切换对比：为何 Lambda 不是简单匿名类语法糖？</span>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => setMode('anon')}
+            className={`rounded-full border px-3 py-1 text-xs cursor-pointer ${
+              mode === 'anon'
+                ? 'border-amber-400/60 bg-amber-500/20 text-amber-100'
+                : 'border-white/10 text-slate-400'
+            }`}
+          >
+            旧匿名内部类
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('lambda')}
+            className={`rounded-full border px-3 py-1 text-xs cursor-pointer ${
+              mode === 'lambda'
+                ? 'border-sky-400/60 bg-sky-500/20 text-sky-100'
+                : 'border-white/10 text-slate-400'
+            }`}
+          >
+            Lambda (invokedynamic)
+          </button>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-white/10 bg-black/40 p-4 space-y-2.5 font-mono text-xs">
+        {mode === 'anon' ? (
+          <>
+            <div className="text-amber-300">磁盘编译产物：App.class + App$1.class + App$2.class ...</div>
+            <div className="rounded-lg border border-amber-400/20 bg-amber-500/[0.06] p-3 text-slate-300">
+              每写一个匿名类就多一份物理 .class 文件，启动类加载慢，且每次调用 new 新对象。
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="text-sky-300">磁盘编译产物：仅 App.class（0 个多余文件！）</div>
+            <div className="rounded-lg border border-sky-400/20 bg-sky-500/[0.06] p-3 text-slate-200">
+              首次执行由 LambdaMetafactory 动态引导绑定；无捕获变量时复用全局单例，零堆分配。
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/* 4. Generics Type Erasure X-Ray */
+function JavaGenericsDemo() {
+  const [phase, setPhase] = useState<'compile' | 'runtime'>('compile')
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-slate-400">切换编译期 / 运行期，亲眼见证「类型擦除」</span>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPhase('compile')}
+            className={`rounded-full border px-3 py-1 text-xs cursor-pointer ${
+              phase === 'compile'
+                ? 'border-sky-400/60 bg-sky-500/20 text-white'
+                : 'border-white/10 text-slate-400'
+            }`}
+          >
+            编译期视角
+          </button>
+          <button
+            type="button"
+            onClick={() => setPhase('runtime')}
+            className={`rounded-full border px-3 py-1 text-xs cursor-pointer ${
+              phase === 'runtime'
+                ? 'border-violet-400/60 bg-violet-500/20 text-violet-100'
+                : 'border-white/10 text-slate-400'
+            }`}
+          >
+            JVM 运行期视角
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-white/10 bg-black/40 p-4 font-mono text-xs">
+        <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+          <div className="text-[11px] text-slate-500 mb-1">列表 A</div>
+          <div className={phase === 'compile' ? 'text-sky-300' : 'text-violet-300'}>
+            {phase === 'compile' ? 'List<String>' : 'java.util.ArrayList (Object)'}
+          </div>
+        </div>
+        <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+          <div className="text-[11px] text-slate-500 mb-1">列表 B</div>
+          <div className={phase === 'compile' ? 'text-emerald-300' : 'text-violet-300'}>
+            {phase === 'compile' ? 'List<Integer>' : 'java.util.ArrayList (Object)'}
+          </div>
+        </div>
+      </div>
+      <p className="text-xs text-slate-400">
+        {phase === 'compile'
+          ? '编译期严防死守：绝不允许把 Integer 误塞进 List<String>。'
+          : '运行期类型参数被擦除，两者共享同一个字节码类——以此换取与早期 JDK 的 100% 二进制兼容。'}
+      </p>
+    </div>
+  )
+}
+
+/* 5. Collections: SequencedCollection Reversed View & HashMap Treeify */
+function JavaCollectionsDemo() {
+  const [reversed, setReversed] = useState(false)
+  const items = reversed ? ['Python', 'Java', 'C++', 'C'] : ['C', 'C++', 'Java', 'Python']
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-slate-400">Java 21 SequencedCollection 零拷贝逆序视图</span>
+        <button
+          type="button"
+          onClick={() => setReversed((r) => !r)}
+          className="shrink-0 whitespace-nowrap rounded-full border border-sky-400/40 bg-sky-500/15 px-3.5 py-1.5 text-xs text-sky-200 cursor-pointer active:scale-95"
+        >
+          {reversed ? '切回正向视图' : '调用 .reversed() 零拷贝翻转'}
+        </button>
+      </div>
+
+      <div className="grid grid-cols-4 gap-2 rounded-xl border border-white/10 bg-black/40 p-3.5 font-mono text-xs text-center">
+        {items.map((name, i) => (
+          <div
+            key={name}
+            className={`rounded-lg border py-2.5 transition-all ${
+              i === 0
+                ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-100'
+                : i === 3
+                  ? 'border-sky-400/45 bg-sky-500/15 text-sky-100'
+                  : 'border-white/10 bg-white/[0.03] text-slate-300'
+            }`}
+          >
+            <div>{name}</div>
+            <div className="mt-1 text-[10px] opacity-70">
+              {i === 0 ? 'getFirst()' : i === 3 ? 'getLast()' : '·'}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-slate-400">
+        不复制底层数组，仅翻转遍历方向——List、LinkedHashSet、Deque 全部统一首尾契约。
+      </p>
+    </div>
+  )
+}
+
+/* 6. Java 21 Virtual Threads Mounting Visualizer */
 function JavaVThreadDemo() {
   const [step, setStep] = useState(0)
   const states = [
@@ -186,7 +408,7 @@ function JavaVThreadDemo() {
         <button
           type="button"
           onClick={() => setStep((s) => (s + 1) % states.length)}
-          className="rounded-full border border-sky-400/40 bg-sky-500/15 px-3.5 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/25 active:scale-95 cursor-pointer"
+          className="shrink-0 whitespace-nowrap rounded-full border border-sky-400/40 bg-sky-500/15 px-3.5 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/25 active:scale-95 cursor-pointer"
         >
           下一步推演 ({step + 1}/3) →
         </button>
@@ -214,7 +436,7 @@ function JavaVThreadDemo() {
   )
 }
 
-/* 4. Java Text Blocks Indentation Strip Ruler */
+/* 7. Java Text Blocks Indentation Strip Ruler */
 function JavaTextBlockDemo() {
   const [indentShift, setIndentShift] = useState(0)
   const pad = ' '.repeat(indentShift)
@@ -222,7 +444,7 @@ function JavaTextBlockDemo() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="text-slate-400">拖动结束三引号标尺，观察编译期保留缩进：</span>
         <span className="font-mono text-sky-300">保留 {indentShift} 格前导空格</span>
       </div>
@@ -245,7 +467,205 @@ function JavaTextBlockDemo() {
   )
 }
 
-/* 5. Python Asyncio Event Loop Demo */
+/* 8. Stream Lazy Pipeline Stepper */
+function JavaStreamsDemo() {
+  const [step, setStep] = useState(0)
+  const trace = [
+    { item: 'Alpha (4 ly)', status: 'filter ✓ → map "Alpha" → limit (1/2)', done: false },
+    { item: 'Rigel (860 ly)', status: 'filter ✗（直接淘汰，不进 map！）', done: false },
+    { item: 'Sirius (8.6 ly)', status: 'filter ✓ → map "Sirius" → limit (2/2) 立即短路！', done: true },
+    { item: '其余 999,997 颗星', status: '⏭ 完全跳过，0 次计算！', done: true },
+  ]
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-slate-400">点击单步：看元素如何纵向穿过惰性管道并短路</span>
+        <button
+          type="button"
+          onClick={() => setStep((s) => (s + 1) % trace.length)}
+          className="shrink-0 whitespace-nowrap rounded-full border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-xs text-sky-200 cursor-pointer active:scale-95"
+        >
+          推进下一元素 ({step + 1}/4) →
+        </button>
+      </div>
+
+      <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/40 p-3.5 font-mono text-xs">
+        {trace.map((row, idx) => {
+          const active = idx === step
+          return (
+            <div
+              key={row.item}
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 transition-all ${
+                active
+                  ? row.done
+                    ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-100'
+                    : 'border-sky-400/50 bg-sky-500/15 text-sky-100'
+                  : 'border-transparent text-slate-500'
+              }`}
+            >
+              <span>{row.item}</span>
+              <span className="text-[11px]">{row.status}</span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/* 9. Java Time Instant -> Timezone Projection */
+function JavaTimeDemo() {
+  const [utcHour, setUtcHour] = useState(14)
+  const fmt = (offset: number) => {
+    const h = (utcHour + offset + 24) % 24
+    return `${String(h).padStart(2, '0')}:00`
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-slate-400">拖动同一宇宙瞬间（UTC Instant），看全球投影：</span>
+        <span className="font-mono text-sky-300">UTC {fmt(0)}Z</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={23}
+        value={utcHour}
+        onChange={(e) => setUtcHour(Number(e.target.value))}
+        className="w-full accent-sky-400 cursor-pointer"
+      />
+      <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-black/40 p-3 text-center font-mono text-xs">
+        <div className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5">
+          <div className="text-[11px] text-slate-400">纽约 (UTC-5)</div>
+          <div className="mt-1 text-sm text-white">{fmt(-5)}</div>
+        </div>
+        <div className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5">
+          <div className="text-[11px] text-slate-400">伦敦 (UTC+0)</div>
+          <div className="mt-1 text-sm text-sky-300">{fmt(0)}</div>
+        </div>
+        <div className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5">
+          <div className="text-[11px] text-slate-400">上海 (UTC+8)</div>
+          <div className="mt-1 text-sm text-emerald-300">{fmt(8)}</div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* 10. ClassLoader Parent Delegation Simulator */
+function JavaSecurityDemo() {
+  const [target, setTarget] = useState<'string' | 'app'>('string')
+
+  const chain = [
+    { name: 'Bootstrap ClassLoader (核心 java.base)', hit: target === 'string' },
+    { name: 'Platform ClassLoader (JDK 扩展模块)', hit: false },
+    { name: 'App ClassLoader (你的业务代码)', hit: target === 'app' },
+  ]
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-slate-400">模拟加载类，验证「双亲委派」如何拦截伪造：</span>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => setTarget('string')}
+            className={`rounded-full border px-3 py-1 font-mono text-xs cursor-pointer ${
+              target === 'string'
+                ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-100'
+                : 'border-white/10 text-slate-400'
+            }`}
+          >
+            冒牌 java.lang.String
+          </button>
+          <button
+            type="button"
+            onClick={() => setTarget('app')}
+            className={`rounded-full border px-3 py-1 font-mono text-xs cursor-pointer ${
+              target === 'app'
+                ? 'border-sky-400/60 bg-sky-500/20 text-sky-100'
+                : 'border-white/10 text-slate-400'
+            }`}
+          >
+            业务 com.atlas.Star
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-2 rounded-xl border border-white/10 bg-black/40 p-3.5 font-mono text-xs">
+        {chain.map((layer) => (
+          <div
+            key={layer.name}
+            className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
+              layer.hit
+                ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-100'
+                : 'border-white/5 text-slate-500'
+            }`}
+          >
+            <span>{layer.name}</span>
+            <span>{layer.hit ? '✓ 由本层加载' : '↑ 委派 / 未命中'}</span>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-slate-400">
+        {target === 'string'
+          ? '请求逐级顶到 Bootstrap，直接返回官方 String，冒牌类永远没机会登场！'
+          : '父加载器均未找到业务类，最终由 AppClassLoader 安全加载。'}
+      </p>
+    </div>
+  )
+}
+
+/* 11. JNI vs Panama FFM Visualizer */
+function JavaFfmDemo() {
+  const [modern, setModern] = useState(true)
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-slate-400">对比调用 C 库的跨越路径：</span>
+        <button
+          type="button"
+          onClick={() => setModern((v) => !v)}
+          className="shrink-0 whitespace-nowrap rounded-full border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-xs text-sky-200 cursor-pointer active:scale-95"
+        >
+          {modern ? '切回旧 JNI 胶水桥' : '切换现代 Panama FFM'}
+        </button>
+      </div>
+      <div className="rounded-xl border border-white/10 bg-black/40 p-4 font-mono text-xs space-y-2.5">
+        {modern ? (
+          <>
+            <div className="flex flex-wrap items-center gap-2 text-emerald-200">
+              <span className="rounded bg-emerald-500/20 px-2.5 py-1">纯 Java MethodHandle</span>
+              <span>──(Arena 确定性内存)──▶</span>
+              <span className="rounded bg-sky-500/20 px-2.5 py-1">原生 C 动态库</span>
+            </div>
+            <p className="font-sans text-slate-400">
+              0 行 C 胶水代码，离开 try(Arena) 瞬间释放堆外内存，安全且快如原生。
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2 text-amber-200">
+              <span className="rounded bg-white/10 px-2 py-1">Java native</span>
+              <span>→</span>
+              <span className="rounded bg-amber-500/20 px-2 py-1">手写 C 头文件 + 胶水 .c</span>
+              <span>→</span>
+              <span className="rounded bg-white/10 px-2 py-1">C 库</span>
+            </div>
+            <p className="font-sans text-slate-400">
+              跨平台编译痛苦、调试困难，C 胶水一旦野指针直接让整台 JVM 崩溃。
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/* 12. Python Asyncio Event Loop Demo */
 function PyEventLoopDemo() {
   const [blocking, setBlocking] = useState(false)
   const [tick, setTick] = useState(0)
@@ -254,7 +674,7 @@ function PyEventLoopDemo() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => {
@@ -285,7 +705,7 @@ function PyEventLoopDemo() {
           return (
             <div
               key={label}
-              className={`flex items-center justify-between rounded-lg border px-3 py-2 transition-all ${
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 transition-all ${
                 blocking && i === 0
                   ? 'border-rose-400/50 bg-rose-500/15 text-rose-200'
                   : active
@@ -311,7 +731,7 @@ function PyEventLoopDemo() {
   )
 }
 
-/* 6. C++ RAII Ownership Stepper */
+/* 13. C++ RAII Ownership Stepper */
 function CppRaiiDemo() {
   const [step, setStep] = useState(0)
   const stages = [
@@ -370,7 +790,7 @@ function CppRaiiDemo() {
   )
 }
 
-/* 7. C++ string_view Zero-Copy Window */
+/* 14. C++ string_view Zero-Copy Window */
 function CppViewDemo() {
   const raw = 'CODE_ATLAS_COSMOS'
   const [start, setStart] = useState(5)
@@ -378,7 +798,7 @@ function CppViewDemo() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="text-slate-400">滑动观察窗口：零堆拷贝切出子串</span>
         <span className="font-mono text-violet-300">
           ptr+{start}, len={len} → "{raw.slice(start, start + len)}"
@@ -416,7 +836,7 @@ function CppViewDemo() {
   )
 }
 
-/* 8. C Struct Alignment Byte Grid */
+/* 15. C Struct Alignment Byte Grid */
 function CAlignmentDemo() {
   const [compact, setCompact] = useState(true)
 
@@ -442,7 +862,7 @@ function CAlignmentDemo() {
         <button
           type="button"
           onClick={() => setCompact((v) => !v)}
-          className="rounded-full border border-amber-400/40 bg-amber-500/15 px-3.5 py-1.5 text-xs font-medium text-amber-200 cursor-pointer active:scale-95"
+          className="shrink-0 whitespace-nowrap rounded-full border border-amber-400/40 bg-amber-500/15 px-3.5 py-1.5 text-xs font-medium text-amber-200 cursor-pointer active:scale-95"
         >
           {compact ? '切回松散排列 (24B)' : '优化为紧凑排列 (16B)'}
         </button>
@@ -465,7 +885,7 @@ function CAlignmentDemo() {
         ))}
       </div>
 
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="text-slate-400">M = double(8B) · K/A = char(1B) · 「·」= 浪费填充</span>
         <span className="font-mono text-amber-300">
           sizeof == {compact ? '16 bytes' : '24 bytes'}
