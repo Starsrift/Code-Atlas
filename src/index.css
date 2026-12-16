@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-void: #05060a;
+    --bg-surface: rgba(13, 16, 26, 0.62);
+    --bg-surface-strong: rgba(16, 20, 34, 0.84);
+    --border-hairline: rgba(255, 255, 255, 0.085);
+    --border-elevated: rgba(255, 255, 255, 0.16);
+    --text-primary: #f1f4fa;
+    --text-secondary: #98a2b8;
+    --text-muted: #64708a;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: var(--bg-void);
+    color: var(--text-primary);
+    font-family:
+      'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI',
+      'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior-y: none;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family:
+      'JetBrains Mono', 'Fira Code', 'SF Mono', ui-monospace, SFMono-Regular,
+      Menlo, Monaco, Consolas, monospace;
+  }
+}
+
+/* Museum-grade frosted glass surfaces */
+.atlas-glass {
+  background: var(--bg-surface);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  border: 1px solid var(--border-hairline);
+}
+
+.atlas-glass-strong {
+  background: var(--bg-surface-strong);
+  backdrop-filter: blur(28px) saturate(155%);
+  -webkit-backdrop-filter: blur(28px) saturate(155%);
+  border: 1px solid var(--border-hairline);
+}
+
+/* Depth-of-field softening on non-hovered horizon stars */
+@media (hover: hover) {
+  .horizon-strip:hover .star-node:not(:hover) {
+    opacity: 0.42;
+    filter: blur(0.6px);
+  }
+}
+
+/* Custom ultra-thin scrollbars for horizontal touch strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Smooth screen reveal */
+@keyframes atlasFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-atlas-enter {
+  animation: atlasFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Subtle audio waveform bars */
+@keyframes wavePulse {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.wave-bar {
+  transform-origin: center bottom;
+  animation: wavePulse 1.1s ease-in-out infinite;
+}
+
+/* Safe area padding for iPad / iPhone / Foldables */
+.pb-safe {
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+.pt-safe {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
