@@ -70,6 +70,41 @@ export interface CrossLangResonance {
   note: string
 }
 
+export interface ConceptUnit {
+  id: string
+  title: string
+  tag: string
+  explanation: string
+  code: string
+  output?: string
+  takeaway: string
+}
+
+export interface PitfallCase {
+  title: string
+  badCode: string
+  goodCode: string
+  reason: string
+}
+
+export interface ReferenceMatrix {
+  title: string
+  columns: string[]
+  rows: string[][]
+}
+
+export interface DeepQA {
+  question: string
+  answer: string
+}
+
+export interface CapsuleDeepDive {
+  units: ConceptUnit[]
+  pitfalls: PitfallCase[]
+  matrix?: ReferenceMatrix
+  deepQA: DeepQA[]
+}
+
 export interface ThoughtCapsule {
   id: string
   langId: string
@@ -90,4 +125,6 @@ export interface ThoughtCapsule {
   snapshots: Record<string, VersionSnapshot>
   media: CapsuleMedia
   resonance?: CrossLangResonance[]
+  /** Rich structured deep-dive content (sub-topics, pitfalls, reference matrix, deep Q&A) */
+  deep?: CapsuleDeepDive
 }

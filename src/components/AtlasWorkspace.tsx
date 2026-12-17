@@ -15,6 +15,7 @@ import { ACTIVE_LANGUAGES, getLanguageById } from '../registry/languages'
 import { getCapsulesByLanguage } from '../content'
 import { CodeBlock } from './CodeBlock'
 import { MediaCapsuleDeck } from './MediaCapsuleDeck'
+import { DeepDiveSection } from './DeepDiveSection'
 
 interface AtlasWorkspaceProps {
   langId: string
@@ -433,6 +434,16 @@ export function AtlasWorkspace({
             />
           </aside>
         </div>
+
+        {/* Structured Deep-Dive Knowledge Modules (Units · Pitfalls · Matrix · Q&A) */}
+        {capsule.deep && (
+          <DeepDiveSection
+            capsuleId={capsule.id}
+            langId={language.id}
+            accentRgb={accentRgb}
+            deep={capsule.deep}
+          />
+        )}
       </main>
 
       {/* Quiet Footer */}
